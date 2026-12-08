@@ -1,0 +1,536 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Huber — assistente de IA para base de conhecimento (demo)</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: topo simples, hero em duas colunas com o Huber ao lado do texto, grade de artigos, painel de teste no fim; chat flutuante no canto */
+:root{
+  --bg:#FBFAF8; --surface:#FFFFFF; --ink:#241C17; --muted:#6A5F58; --line:#E8E1DB;
+  --accent:#C84A08; --on-accent:#FFFFFF; --bright:#F26B1D; --on-bright:#241C17;
+  --soft:#FDEBDD; --link:#B13F05; --ok:#1B7A4B; --ok-soft:#E1F3E9;
+  --m-body:#F26B1D; --m-belly:#FFC9A3; --m-eye:#FFFFFF; --m-pupil:#241C17; --m-beak:#FFC23D;
+  --font-display:'Space Grotesk',system-ui,sans-serif; --font-body:'Inter',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#17120F; --surface:#211B17; --ink:#F5EEE9; --muted:#A89E97; --line:#3A312B;
+    --accent:#F26B1D; --on-accent:#1A0E06; --soft:#3A2214; --link:#FF9A62; --ok:#5CCB93; --ok-soft:#18332A;
+    --m-pupil:#241C17; --m-belly:#FFC9A3;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#17120F; --surface:#211B17; --ink:#F5EEE9; --muted:#A89E97; --line:#3A312B;
+  --accent:#F26B1D; --on-accent:#1A0E06; --soft:#3A2214; --link:#FF9A62; --ok:#5CCB93; --ok-soft:#18332A;
+  --m-pupil:#241C17; --m-belly:#FFC9A3;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  background:var(--bg); color:var(--ink); font:15px/1.55 var(--font-body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));
+  padding-right:max(16px,env(safe-area-inset-right,0px));
+  padding-block:0 110px;
+}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.wrap{max-width:1040px;margin:0 auto}
+
+/* topo */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap;padding-block:18px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font:700 19px/1 var(--font-display);letter-spacing:-.01em}
+.brand i{font-style:normal;width:28px;height:28px;border-radius:7px;background:var(--bright);color:var(--on-bright);display:grid;place-items:center;font-size:16px}
+.nav{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.nav button{background:none;border:0;padding:8px 12px;border-radius:8px;font-weight:500;color:var(--ink)}
+.nav button:hover{background:var(--soft)}
+.nav .cta{background:var(--accent);color:var(--on-accent);font-weight:600;letter-spacing:.04em;font-size:13px;text-transform:uppercase}
+.nav .cta:hover{background:var(--accent);filter:brightness(1.08)}
+
+/* hero */
+.hero{display:grid;grid-template-columns:1.4fr .6fr;gap:32px;align-items:center;padding-block:44px 28px}
+.hero h1{font:700 clamp(28px,5vw,42px)/1.1 var(--font-display);letter-spacing:-.02em;margin:0 0 14px;text-wrap:balance}
+.hero p{margin:0 0 20px;color:var(--muted);max-width:52ch}
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);padding:9px 16px;border-radius:9px;font-weight:500}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.btn.primary:hover{filter:brightness(1.08)}
+.hero-mascot{position:relative;justify-self:center;border:0;background:none;padding:0;width:min(210px,60%)}
+.hero-mascot svg{width:100%;height:auto;display:block}
+.bubble{position:absolute;left:-10px;top:-6px;background:var(--surface);border:1px solid var(--line);border-radius:12px 12px 12px 3px;padding:6px 10px;font-size:13px;font-weight:500;white-space:nowrap}
+
+/* mascote */
+.m-body{fill:var(--m-body)} .m-belly{fill:var(--m-belly)} .m-eye{fill:var(--m-eye)} .m-pupil{fill:var(--m-pupil)} .m-beak{fill:var(--m-beak)}
+.m-feet{stroke:var(--m-beak);stroke-width:2.4;stroke-linecap:round;fill:none}
+@media (prefers-reduced-motion:no-preference){
+  .m-pupils{transform-box:fill-box;transform-origin:center;animation:blink 5s infinite}
+  @keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+  .hero-mascot:hover svg{transform:rotate(-3deg)}
+  .hero-mascot svg{transition:transform .2s}
+}
+
+/* artigos */
+.sec-head{display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-block:28px 14px}
+.sec-head h2{font:700 22px/1.2 var(--font-display);margin:0}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 12px;font-size:13px}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
+.card{text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.card:hover{border-color:var(--accent)}
+.card .cat{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--link)}
+.card h3{font:700 17px/1.25 var(--font-display);margin:0}
+.card p{margin:0;color:var(--muted);font-size:14px}
+.card .meta{margin-top:auto;font-size:12px;color:var(--muted)}
+
+/* leitor */
+.reader{max-width:680px;padding-block:32px}
+.reader .crumb{font-size:13px;color:var(--muted);margin-bottom:10px}
+.reader h1{font:700 clamp(26px,4.5vw,34px)/1.15 var(--font-display);letter-spacing:-.02em;margin:0 0 8px;text-wrap:balance}
+.reader .lead{color:var(--muted);margin:0 0 20px}
+.reader ol{padding-left:22px;display:grid;gap:10px;margin:0 0 20px}
+.tip{background:var(--soft);border-radius:10px;padding:12px 14px;font-size:14px}
+.reader .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:24px}
+
+/* painel */
+.panel{border-top:1px solid var(--line);margin-top:40px;padding-top:24px}
+.panel h2{font:700 20px/1.2 var(--font-display);margin:0 0 4px}
+.panel .sub{color:var(--muted);margin:0 0 16px;font-size:14px}
+.panel-grid{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:24px}
+.counts{margin:0;display:grid;gap:6px;font-size:14px}
+.counts div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px dashed var(--line);padding-bottom:6px}
+.counts dt{color:var(--muted)} .counts dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+.panel h3{font:600 14px/1.3 var(--font-body);margin:0 0 8px}
+.list{margin:0 0 16px;padding-left:18px;font-size:14px;display:grid;gap:4px}
+.empty{color:var(--muted);font-size:14px;margin:0 0 16px}
+.foot{margin-top:32px;font-size:12px;color:var(--muted)}
+
+/* launcher e chat */
+.launcher{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:20;display:flex;align-items:center;gap:10px;padding:7px 18px 7px 7px;border-radius:999px;border:0;background:var(--accent);color:var(--on-accent);font-weight:600;box-shadow:0 6px 22px rgba(0,0,0,.28)}
+.launcher .av{width:44px;height:44px;border-radius:50%;background:var(--soft);display:grid;place-items:center}
+.launcher .av svg{width:34px;height:34px}
+.chat{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:30;width:392px;max-width:calc(100% - 16px);height:min(650px,calc(100dvh - 32px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)));display:flex;flex-direction:column;background:var(--bg);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.3)}
+.chat-head{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--accent);color:var(--on-accent)}
+.chat-head .av{width:40px;height:40px;border-radius:50%;background:var(--soft);display:grid;place-items:center;flex:none}
+.chat-head .av svg{width:32px;height:32px}
+.chat-head .who{flex:1;min-width:0;line-height:1.2}
+.chat-head .who b{font:700 16px var(--font-display)}
+.chat-head .who span{display:block;font-size:12px;opacity:.9}
+.back-toggle{display:flex;align-items:center;gap:5px;font-size:12px;cursor:pointer}
+.chat-head .x{background:none;border:0;font-size:22px;line-height:1;padding:4px 8px;color:inherit;border-radius:8px}
+.log{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:90%;padding:10px 12px;border-radius:12px;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.msg.bot{align-self:flex-start;background:var(--surface);border:1px solid var(--line);border-bottom-left-radius:3px}
+.msg.user{align-self:flex-end;background:var(--accent);color:var(--on-accent);border-bottom-right-radius:3px}
+.msg ol{margin:8px 0;padding-left:20px;display:grid;gap:4px}
+.msg .small{font-size:12px;color:var(--muted);margin-top:6px}
+.src{background:var(--soft);color:var(--link);border:0;border-radius:6px;padding:1px 7px;font-weight:600;text-align:left}
+.src:hover{text-decoration:underline}
+.fb{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.fb .btn{padding:6px 12px;font-size:13px}
+.fb .done{font-size:13px;color:var(--ok);font-weight:600}
+.back{display:none;margin-top:10px;border-top:1px dashed var(--line);padding-top:8px;font-size:12px;color:var(--muted)}
+.show-back .back{display:block}
+.back b{color:var(--ink)}
+.back .row{display:grid;grid-template-columns:1fr auto;gap:2px 8px;margin-top:4px}
+.back .bar{grid-column:1/-1;height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+.back .bar i{display:block;height:100%;background:var(--bright)}
+.dots{display:flex;gap:4px;padding:4px 2px}
+.dots span{width:7px;height:7px;border-radius:50%;background:var(--muted);opacity:.5}
+@media (prefers-reduced-motion:no-preference){
+  .dots span{animation:dot 1s infinite}.dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}
+  @keyframes dot{0%,100%{opacity:.3;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
+}
+.tk{display:grid;gap:6px;margin-top:10px}
+.tk label{font-size:12px;font-weight:600}
+.tk input,.tk textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);resize:vertical}
+.tk .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
+.ok-card{background:var(--ok-soft);border-radius:8px;padding:8px 10px;margin-top:8px;color:var(--ink)}
+details{margin-top:8px;font-size:12px}
+summary{cursor:pointer;color:var(--link);font-weight:600}
+pre{margin:6px 0 0;padding:8px;background:var(--bg);border:1px solid var(--line);border-radius:8px;overflow-x:auto;font-size:11px;line-height:1.4}
+.quick{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 10px}
+.quick .chip{font-size:12px}
+.ask{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);background:var(--surface)}
+.ask input{flex:1;min-width:0;padding:9px 12px;border:1px solid var(--line);border-radius:999px;background:var(--bg)}
+.ask button{border:0;border-radius:999px;background:var(--accent);color:var(--on-accent);padding:0 16px;font-weight:600}
+
+@media (max-width:720px){
+  .hero{grid-template-columns:1fr}
+  .hero-mascot{justify-self:start;width:150px}
+  .panel-grid{grid-template-columns:1fr}
+}
+@media (max-width:520px){
+  .chat{left:calc(8px + env(safe-area-inset-left,0px));right:calc(8px + env(safe-area-inset-right,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));width:auto;max-width:none}
+}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><i aria-hidden="true">H</i> Base de Conhecimento</div>
+    <nav class="nav" aria-label="Menu principal">
+      <button type="button" id="nav-cat">Categorias</button>
+      <button type="button" id="nav-posts">Posts</button>
+      <button type="button" class="cta" id="nav-ticket">Abrir chamado</button>
+    </nav>
+  </header>
+
+  <main id="home">
+    <section class="hero">
+      <div>
+        <h1>Resolva sozinho antes de abrir um chamado.</h1>
+        <p>Artigos da equipe de TI sobre rede, acesso, equipamentos e e-mail. Se você não achar, o Huber procura por você e, se preciso, chama o suporte.</p>
+        <button type="button" class="btn primary" id="hero-open">Falar com o Huber</button>
+      </div>
+      <button type="button" class="hero-mascot" id="hero-mascot" aria-label="Abrir o chat com o Huber">
+        <span class="bubble">Oi, eu sou o Huber</span>
+        <span data-mascot></span>
+      </button>
+    </section>
+
+    <section id="artigos" aria-labelledby="h-art">
+      <div class="sec-head">
+        <h2 id="h-art">Artigos</h2>
+        <div class="chips" id="filters" role="group" aria-label="Filtrar por categoria"></div>
+      </div>
+      <div class="grid" id="grid"></div>
+    </section>
+
+    <section class="panel" aria-labelledby="h-panel">
+      <h2 id="h-panel">Painel do teste</h2>
+      <p class="sub">No site de verdade, só você enxergaria isto. Aqui serve para ver o que o Huber está fazendo.</p>
+      <div class="panel-grid">
+        <dl class="counts">
+          <div><dt>Perguntas feitas</dt><dd id="c-ask">0</dd></div>
+          <div><dt>Respondidas com artigo</dt><dd id="c-ans">0</dd></div>
+          <div><dt>Sem resposta na base</dt><dd id="c-un">0</dd></div>
+          <div><dt>Marcadas como resolvidas</dt><dd id="c-ok">0</dd></div>
+          <div><dt>Chamados abertos</dt><dd id="c-tk">0</dd></div>
+        </dl>
+        <div>
+          <h3>Perguntas sem resposta (artigos para escrever)</h3>
+          <p class="empty" id="un-empty">Nenhuma ainda. Pergunte algo que não está nos artigos, por exemplo "como reservar a sala de reunião".</p>
+          <ul class="list" id="un-list"></ul>
+          <h3>Chamados criados</h3>
+          <p class="empty" id="tk-empty">Nenhum ainda. Responda "Não resolveu" em alguma resposta do Huber.</p>
+          <ul class="list" id="tk-list"></ul>
+        </div>
+      </div>
+      <p class="foot">Site de teste. Artigos de exemplo, chamados simulados e nada sai deste navegador.</p>
+    </section>
+  </main>
+
+  <main id="reader" class="reader" hidden></main>
+</div>
+
+<button type="button" class="launcher" id="launcher" aria-label="Abrir chat com o Huber">
+  <span class="av" data-mascot></span> Fale com o Huber
+</button>
+
+<section class="chat" id="chat" role="dialog" aria-label="Chat com o Huber" hidden>
+  <div class="chat-head">
+    <span class="av" data-mascot></span>
+    <div class="who"><b>Huber</b><span>Responde com base nos artigos</span></div>
+    <label class="back-toggle" for="back-sw"><input type="checkbox" id="back-sw"> Bastidores</label>
+    <button type="button" class="x" id="chat-close" aria-label="Fechar chat">&times;</button>
+  </div>
+  <div class="log" id="log" role="log" aria-live="polite"></div>
+  <div class="quick" id="quick"></div>
+  <form class="ask" id="ask" autocomplete="off">
+    <input id="q" type="text" placeholder="Descreva seu problema ou assunto" aria-label="Sua pergunta" maxlength="300">
+    <button type="submit">Enviar</button>
+  </form>
+</section>
+
+<script>
+(function(){
+'use strict';
+
+/* ---------- mascote ---------- */
+var MASCOT='<svg viewBox="0 0 64 64" role="img" aria-label="Huber, o assistente">'
+ +'<path class="m-body" d="M12 22 L16 6 L27 15 Q32 13 37 15 L48 6 L52 22 Q58 30 56 42 Q53 58 32 58 Q11 58 8 42 Q6 30 12 22Z"/>'
+ +'<ellipse class="m-belly" cx="32" cy="47" rx="14" ry="9"/>'
+ +'<circle class="m-eye" cx="23" cy="29" r="9"/><circle class="m-eye" cx="41" cy="29" r="9"/>'
+ +'<g class="m-pupils"><circle class="m-pupil" cx="24" cy="30" r="4"/><circle class="m-pupil" cx="40" cy="30" r="4"/></g>'
+ +'<path class="m-beak" d="M28 36 L36 36 L32 43Z"/>'
+ +'<path class="m-feet" d="M25 58 v4 M29 58 v4 M35 58 v4 M39 58 v4"/></svg>';
+document.querySelectorAll('[data-mascot]').forEach(function(n){n.innerHTML=MASCOT;});
+
+/* ---------- artigos de exemplo ---------- */
+var ARTICLES=[
+{id:'wifi',cat:'Rede',min:3,title:'Wi-Fi conectado, mas sem internet',
+ resumo:'O notebook mostra a rede, mas as páginas não abrem.',
+ kw:['wifi','internet','rede','wireless','conectar','conecta','conectado','sinal','caiu','caindo','offline','navegar'],
+ steps:['Desligue o Wi-Fi e ligue de novo (ícone de rede ou tecla Fn do teclado).','Clique na rede, escolha "Esquecer" e conecte outra vez digitando a senha.','Abra o Prompt de Comando e rode ipconfig /release e depois ipconfig /renew.','Reinicie o notebook.','Teste em outra rede, como o roteador do celular, para saber se o problema é do aparelho.'],
+ tip:'Se outras pessoas do seu setor também estão sem internet, o problema é da rede. Avise o suporte.'},
+{id:'impressora',cat:'Equipamentos',min:4,title:'Impressora não imprime ou o trabalho fica na fila',
+ resumo:'O documento é enviado, mas nada sai no papel.',
+ kw:['impressora','imprimir','imprime','impressao','fila','papel','spooler','toner','scanner'],
+ steps:['Veja se a impressora está ligada e sem luz de erro.','Abra a fila de impressão e cancele os documentos travados.','No Windows, abra services.msc e reinicie o serviço "Spooler de Impressão".','Imprima uma página de teste.','Se a impressora sumiu da lista, adicione de novo usando o nome da etiqueta colada nela.'],
+ tip:'Papel preso ou toner acabando também travam a fila. Olhe o painel da impressora antes de tudo.'},
+{id:'senha',cat:'Acesso',min:2,title:'Senha do Windows expirada ou conta bloqueada',
+ resumo:'A tela de login recusa a senha ou pede uma nova.',
+ kw:['senha','bloqueada','bloqueado','expirada','expirou','login','usuario','acesso','entrar','windows','esqueci','trocar'],
+ steps:['Se a tela pedir uma nova senha, siga a troca na hora e escolha uma que você ainda não usou.','Confira se o Caps Lock está ligado e se o teclado está no idioma certo.','Se a conta bloqueou por tentativas erradas, espere alguns minutos antes de tentar de novo.','Se continuar bloqueada, abra um chamado informando seu nome de usuário.'],
+ tip:'Nunca mande sua senha por chat ou e-mail, nem para o suporte.'},
+{id:'lento',cat:'Equipamentos',min:3,title:'Computador lento ou travando',
+ resumo:'Programas demoram para abrir e o mouse engasga.',
+ kw:['lento','lenta','devagar','travando','travar','trava','travou','congelando','demora','pesado','lag'],
+ steps:['Salve o que está fazendo e reinicie o PC (desligar de verdade, não só suspender).','Aperte Ctrl + Shift + Esc, veja o que usa mais CPU e memória e feche o que não precisa.','Feche as abas do navegador que você não está usando.','Veja o espaço livre no disco C:. Com menos de 10% livre o Windows fica pesado.','Se travar sempre no mesmo programa, abra um chamado dizendo qual é.'],
+ tip:'Anote quando começou a lentidão. Isso ajuda muito o suporte.'},
+{id:'email',cat:'E-mail e chat',min:3,title:'Ler o e-mail Zoho Mail no celular',
+ resumo:'Configure o app oficial para receber os e-mails da empresa.',
+ kw:['email','mail','zoho','celular','aplicativo','app','smartphone','outlook','enviar','receber'],
+ steps:['Baixe o app Zoho Mail na loja do seu celular.','Toque em Entrar e use o seu e-mail da empresa.','Se pedir verificação em duas etapas, aprove no aparelho cadastrado.','Ative as notificações nas configurações do app.'],
+ tip:'Use sempre o app oficial. Evite configurar o e-mail da empresa em aplicativos desconhecidos.'},
+{id:'vpn',cat:'Rede',min:4,title:'Conectar na VPN para trabalhar de casa',
+ resumo:'Passo a passo para acessar os sistemas internos fora da empresa.',
+ kw:['vpn','remoto','remota','casa','trabalhar','externo','fora','home'],
+ steps:['Confirme que a internet de casa está funcionando.','Abra o cliente de VPN e escolha o perfil da empresa.','Entre com o mesmo usuário e a mesma senha do Windows.','Se aparecer erro de tempo esgotado, troque de rede (por exemplo, o 4G do celular) e tente de novo.','Espere uns 10 segundos antes de abrir os sistemas internos.'],
+ tip:'Desconecte a VPN quando terminar. Ela deixa a internet mais lenta.'},
+{id:'chamado',cat:'Suporte',min:2,title:'Como abrir um chamado',
+ resumo:'Quando e como pedir ajuda à equipe de TI.',
+ kw:['chamado','suporte','ticket','abrir','atendimento','ajuda','solicitar'],
+ steps:['Clique em ABRIR CHAMADO no menu do topo.','Descreva o problema, quando começou e o que você já tentou.','Anexe um print da tela, se houver mensagem de erro.','Acompanhe a resposta pelo seu e-mail.'],
+ tip:'Quanto mais detalhe no chamado, mais rápido o atendimento.'},
+{id:'azul',cat:'Equipamentos',min:3,title:'Tela azul ou computador que reinicia sozinho',
+ resumo:'O PC desliga ou mostra uma tela azul com um código.',
+ kw:['tela','azul','reinicia','reiniciando','desliga','sozinho','desligou','bsod'],
+ steps:['Tire uma foto da tela azul para guardar o código que aparece.','Desconecte pen drives e outros dispositivos USB e reinicie.','Veja se há atualizações do Windows pendentes e instale.','Se acontecer de novo, abra um chamado e anexe a foto do código.'],
+ tip:'Evite desligar o PC no botão durante a tela azul, a menos que ele esteja totalmente congelado.'},
+{id:'cliq',cat:'E-mail e chat',min:3,title:'Câmera e microfone não funcionam no Zoho Cliq',
+ resumo:'Os outros não ouvem ou não veem você na videochamada.',
+ kw:['cliq','camera','microfone','audio','som','video','videochamada','chat','voz','ouvir','fone','headset'],
+ steps:['Clique no cadeado ao lado do endereço do navegador e permita câmera e microfone.','Nas configurações do Cliq, escolha o microfone e a câmera certos.','Feche outros programas que usam o microfone, como Teams ou Zoom.','Teste com um fone de ouvido conectado.'],
+ tip:'Se o fone for Bluetooth, confira se ele está ligado e selecionado como dispositivo de áudio.'}
+];
+
+/* ---------- busca (simula o RAG) ---------- */
+var STOP=new Set(('a o as os um uma uns umas de do da dos das no na nos nas em e ou que com para por pra meu minha meus minhas eu estou esta ta nao se ao aos como qual quais isso isto ele ela tem ter foi ser mais muito tudo pelo pela mim me te seu sua quero preciso queria gostaria consigo problema').split(' '));
+function norm(s){return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/wi-?fi/g,'wifi').replace(/e-mail/g,'email');}
+function stem(t){return t.length>5?t.slice(0,5):t;}
+function tokens(s){return norm(s).split(/[^a-z0-9]+/).filter(function(t){return t.length>=2&&!STOP.has(t);}).map(stem);}
+var DF={};
+ARTICLES.forEach(function(a){
+  a.k=new Set(a.kw.reduce(function(r,w){return r.concat(tokens(w));},[]));
+  a.t=new Set(tokens(a.title));
+  a.b=new Set(tokens(a.resumo+' '+a.steps.join(' ')+' '+a.tip));
+  new Set([].concat(Array.from(a.k),Array.from(a.t),Array.from(a.b))).forEach(function(t){DF[t]=(DF[t]||0)+1;});
+});
+function idf(t){return Math.log(1+ARTICLES.length/(DF[t]||1));}
+function search(q){
+  var qt=Array.from(new Set(tokens(q)));
+  return ARTICLES.map(function(a){
+    var s=0,hits=[];
+    qt.forEach(function(t){
+      var w=a.k.has(t)?3:a.t.has(t)?2:a.b.has(t)?1:0;
+      if(w){s+=w*idf(t);hits.push(t);}
+    });
+    return {a:a,s:s,hits:hits};
+  }).sort(function(x,y){return y.s-x.s;});
+}
+var THRESHOLD=4;
+
+/* ---------- helpers ---------- */
+function $(s){return document.querySelector(s);}
+function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
+function fmt(n){return n.toFixed(1).replace('.',',');}
+function isNarrow(){return window.matchMedia('(max-width:520px)').matches;}
+
+/* ---------- home e leitor ---------- */
+var home=$('#home'),reader=$('#reader'),grid=$('#grid'),filters=$('#filters');
+var cats=['Todas'].concat(ARTICLES.map(function(a){return a.cat;}).filter(function(c,i,arr){return arr.indexOf(c)===i;}));
+var activeCat='Todas';
+function renderFilters(){
+  filters.innerHTML='';
+  cats.forEach(function(c){
+    var b=el('button','chip',c);b.type='button';b.setAttribute('aria-pressed',String(c===activeCat));
+    b.addEventListener('click',function(){activeCat=c;renderFilters();renderGrid();});
+    filters.append(b);
+  });
+}
+function renderGrid(){
+  grid.innerHTML='';
+  ARTICLES.filter(function(a){return activeCat==='Todas'||a.cat===activeCat;}).forEach(function(a){
+    var b=el('button','card');b.type='button';
+    b.append(el('span','cat',a.cat),el('h3','',a.title),el('p','',a.resumo),el('span','meta',a.min+' min de leitura'));
+    b.addEventListener('click',function(){showArticle(a.id);});
+    grid.append(b);
+  });
+}
+function showArticle(id){
+  var a=ARTICLES.filter(function(x){return x.id===id;})[0];if(!a)return;
+  reader.innerHTML='';
+  reader.append(el('div','crumb','Artigos / '+a.cat),el('h1','',a.title),el('p','lead',a.resumo+' ('+a.min+' min de leitura, artigo de exemplo)'));
+  var ol=el('ol');a.steps.forEach(function(s){ol.append(el('li','',s));});
+  reader.append(ol,el('div','tip',a.tip));
+  var act=el('div','actions');
+  var back=el('button','btn','Voltar aos artigos');back.type='button';back.addEventListener('click',showHome);
+  var ask=el('button','btn primary','Não resolveu? Falar com o Huber');ask.type='button';
+  ask.addEventListener('click',function(){openChat();botSay('Vi que você leu "'+a.title+'". O que ainda está acontecendo?');});
+  act.append(back,ask);reader.append(act);
+  home.hidden=true;reader.hidden=false;window.scrollTo(0,0);
+}
+function showHome(){reader.hidden=true;home.hidden=false;window.scrollTo(0,0);}
+$('#nav-cat').addEventListener('click',function(){showHome();$('#artigos').scrollIntoView({behavior:'smooth'});});
+$('#nav-posts').addEventListener('click',function(){showHome();activeCat='Todas';renderFilters();renderGrid();$('#artigos').scrollIntoView({behavior:'smooth'});});
+renderFilters();renderGrid();
+
+/* ---------- estado do teste ---------- */
+var stats={ask:0,ans:0,ok:0},unanswered=[],tickets=[],transcript=[],lastName='',formN=0;
+function renderPanel(){
+  $('#c-ask').textContent=stats.ask;$('#c-ans').textContent=stats.ans;
+  $('#c-un').textContent=unanswered.length;$('#c-ok').textContent=stats.ok;$('#c-tk').textContent=tickets.length;
+  var ul=$('#un-list');ul.innerHTML='';unanswered.forEach(function(q){ul.append(el('li','',q));});
+  $('#un-empty').hidden=unanswered.length>0;
+  var tl=$('#tk-list');tl.innerHTML='';tickets.forEach(function(t){tl.append(el('li','',t.id+' · '+t.nome+' · '+t.subject));});
+  $('#tk-empty').hidden=tickets.length>0;
+}
+renderPanel();
+
+/* ---------- chat ---------- */
+var chat=$('#chat'),launcher=$('#launcher'),log=$('#log'),quick=$('#quick'),input=$('#q');
+function openChat(){
+  chat.hidden=false;launcher.hidden=true;
+  if(!log.children.length){
+    botSay('Oi! Eu sou o Huber, assistente do Base de Conhecimento. Conte o seu problema ou o assunto que procura e eu busco nos artigos.');
+    renderQuick();
+  }
+  setTimeout(function(){input.focus();},50);
+}
+function closeChat(){chat.hidden=true;launcher.hidden=false;}
+function renderQuick(){
+  quick.innerHTML='';
+  ['Wi-Fi não conecta','Meu PC está lento','Esqueci minha senha','Como abrir chamado?'].forEach(function(t){
+    var b=el('button','chip',t);b.type='button';b.addEventListener('click',function(){ask(t);});quick.append(b);
+  });
+}
+function scrollLog(){log.scrollTop=log.scrollHeight;}
+function addMsg(who){var m=el('div','msg '+who);log.append(m);scrollLog();return m;}
+function botSay(text){var m=addMsg('bot');m.textContent=text;transcript.push('Huber: '+text);return m;}
+function typing(cb){
+  var m=addMsg('bot');var d=el('div','dots');d.append(el('span'),el('span'),el('span'));m.append(d);
+  setTimeout(function(){m.remove();cb();},650);
+}
+$('#back-sw').addEventListener('change',function(e){log.classList.toggle('show-back',e.target.checked);});
+$('#launcher').addEventListener('click',openChat);
+$('#hero-open').addEventListener('click',openChat);
+$('#hero-mascot').addEventListener('click',openChat);
+$('#chat-close').addEventListener('click',closeChat);
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!chat.hidden)closeChat();});
+$('#nav-ticket').addEventListener('click',function(){
+  openChat();
+  botSay('Certo, vamos abrir um chamado. Me conte o que está acontecendo.');
+  ticketForm('');
+});
+$('#ask').addEventListener('submit',function(e){
+  e.preventDefault();var t=input.value.trim();if(!t)return;input.value='';ask(t);
+});
+
+function ask(q){
+  quick.hidden=true;
+  var u=addMsg('user');u.textContent=q;transcript.push('Usuário: '+q);
+  stats.ask++;renderPanel();
+  typing(function(){
+    var res=search(q),best=res[0];
+    if(best.s>=THRESHOLD){stats.ans++;renderPanel();answer(q,best,res);}
+    else{unanswered.push(q);renderPanel();noAnswer(q,res);}
+  });
+}
+function backBox(res){
+  var b=el('div','back');b.append(el('b','','Bastidores: artigos mais parecidos'));
+  var top=res.filter(function(r){return r.s>0;}).slice(0,3);
+  if(!top.length){b.append(el('div','','Nenhum artigo tem palavras em comum com a pergunta.'));return b;}
+  var max=top[0].s;
+  top.forEach(function(r){
+    var row=el('div','row');
+    row.append(el('span','',r.a.title+(r.hits.length?' ('+r.hits.join(', ')+')':'')),el('span','',fmt(r.s)));
+    var bar=el('div','bar'),i=el('i');i.style.width=Math.round(r.s/max*100)+'%';bar.append(i);row.append(bar);b.append(row);
+  });
+  b.append(el('div','small','Corte para responder: '+THRESHOLD+'. Abaixo disso o Huber admite que não sabe.'));
+  return b;
+}
+function answer(q,best,res){
+  var a=best.a,m=addMsg('bot');
+  m.append(document.createTextNode('Achei isso no artigo '));
+  var s=el('button','src',a.title);s.type='button';
+  s.addEventListener('click',function(){if(isNarrow())closeChat();showArticle(a.id);});
+  m.append(s,document.createTextNode(':'));
+  var ol=el('ol');a.steps.slice(0,4).forEach(function(t){ol.append(el('li','',t));});
+  m.append(ol);
+  if(a.steps.length>4)m.append(el('div','small','O artigo tem mais um passo. Abra-o pelo link acima.'));
+  m.append(el('div','small','Dica: '+a.tip));
+  var fb=el('div','fb');
+  var ok=el('button','btn','Resolveu');ok.type='button';
+  var no=el('button','btn','Não resolveu');no.type='button';
+  ok.addEventListener('click',function(){
+    stats.ok++;renderPanel();fb.innerHTML='';fb.append(el('span','done','Marcado como resolvido'));
+    botSay('Que bom! Se aparecer outra coisa, é só me chamar.');
+  });
+  no.addEventListener('click',function(){
+    fb.innerHTML='';fb.append(el('span','done','Marcado como não resolvido'));
+    botSay('Poxa. Vou passar para a equipe de suporte com a nossa conversa junto, assim você não precisa explicar de novo.');
+    ticketForm('Pergunta: '+q+'\nArtigo sugerido pelo Huber: '+a.title+'\nO usuário informou que não resolveu.');
+  });
+  fb.append(ok,no);m.append(fb,backBox(res));
+  transcript.push('Huber: [respondeu com o artigo "'+a.title+'"]');
+  scrollLog();
+}
+function noAnswer(q,res){
+  var m=addMsg('bot');
+  m.append(el('div','','Não encontrei nada sobre isso nos artigos e prefiro não inventar uma resposta. Você pode descrever de outro jeito (o que aparece na tela, desde quando) ou eu passo para o suporte.'));
+  var fb=el('div','fb');
+  var t=el('button','btn primary','Abrir chamado');t.type='button';
+  var r=el('button','btn','Tentar de novo');r.type='button';
+  t.addEventListener('click',function(){
+    fb.innerHTML='';
+    botSay('Certo, vou montar o chamado.');
+    ticketForm('Pergunta: '+q+'\nO Huber não encontrou artigo sobre o assunto.');
+  });
+  r.addEventListener('click',function(){fb.remove();input.focus();});
+  fb.append(t,r);m.append(fb,backBox(res));
+  transcript.push('Huber: [não achou artigo]');
+  scrollLog();
+}
+
+/* ---------- chamado (simulado) ---------- */
+function ticketForm(summary){
+  var m=addMsg('bot'),n=++formN;
+  m.append(el('div','','Confira os dados antes de enviar.'));
+  var f=el('form','tk');
+  f.innerHTML='<label for="tk-n-'+n+'">Seu nome</label><input id="tk-n-'+n+'" required autocomplete="name" maxlength="80">'
+   +'<label for="tk-d-'+n+'">O que está acontecendo</label><textarea id="tk-d-'+n+'" rows="4" required maxlength="800"></textarea>'
+   +'<div class="row"><button class="btn primary" type="submit">Enviar chamado</button><button class="btn" type="button" data-cancel>Agora não</button></div>';
+  m.append(f);
+  var nm=f.querySelector('input'),ds=f.querySelector('textarea');
+  nm.value=lastName;ds.value=summary;
+  f.querySelector('[data-cancel]').addEventListener('click',function(){f.remove();botSay('Tudo bem. Se mudar de ideia, use o botão ABRIR CHAMADO no topo.');});
+  f.addEventListener('submit',function(e){
+    e.preventDefault();
+    lastName=nm.value.trim();
+    var id='TI-'+(1001+tickets.length);
+    var first=ds.value.split('\n')[0].replace(/^Pergunta:\s*/,'').slice(0,60)||'Pedido de suporte';
+    var payload={
+      subject:'[Huber] '+first,
+      description:ds.value.trim()+'\n\n--- Conversa com o Huber ---\n'+transcript.join('\n'),
+      contact:{lastName:lastName},
+      channel:'Chat',
+      departmentId:'<id do departamento no Zoho Desk>'
+    };
+    tickets.push({id:id,nome:lastName,subject:first});renderPanel();
+    f.remove();
+    var ok=el('div','ok-card','Chamado '+id+' criado para '+lastName+'.');
+    m.append(ok);
+    m.append(el('div','small','Simulação: nada foi enviado. Na versão real, o chamado cai no Zoho Desk e o aviso chega no Cliq.'));
+    var d=document.createElement('details');d.append(el('summary','','Ver o que seria enviado ao Zoho Desk'));
+    d.append(el('pre','',JSON.stringify(payload,null,2)));m.append(d);
+    transcript.push('Huber: [chamado '+id+' criado]');
+    scrollLog();
+  });
+  scrollLog();
+  setTimeout(function(){nm.value?ds.focus():nm.focus();},50);
+}
+})();
+</script>
+
+</body></html>
